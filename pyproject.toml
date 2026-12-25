@@ -1,0 +1,29 @@
+[project]
+name = "cortexreachy"
+version = "0.1.0.dev0"
+requires-python = ">=3.12"
+dependencies = [
+    "cortexidentity",
+    "cortexpolicy",
+    "cortexmemory",
+    "pydantic>=2.10,<3",
+    "httpx>=0.29.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv.sources]
+cortexidentity = { path = "../CortexIdentity", editable = true }
+cortexpolicy = { path = "../CortexPolicy", editable = true }
+cortexmemory = { path = "../CortexMemory", editable = false }
