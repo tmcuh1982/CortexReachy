@@ -17,3 +17,7 @@ node_modules/
 *.task
 *.pem
 *.key
+
+.demo-deps/
+*.local.toml
+*.token

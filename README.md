@@ -4,7 +4,8 @@ CortexReachy est une bibliothèque Python expérimentale pour [Reachy Mini de Po
 
 | Objectif | Point de départ |
 | --- | --- |
-| Ouvrir les deux robots dans le navigateur | [Démo Web](#démo-web) |
+| Installer et lancer la démo | [Installation rapide](#installation-rapide) |
+| Essayer un modèle local | [CortexMux facultatif](#cortexmux-facultatif) |
 | Tester sans robot, compte ni caméra | [Simulation](#simulation) |
 | Raccorder un robot sur le réseau local | [Déploiement](#déploiement) |
 | Examiner les contrôles d’accès | [Tests sur deux sites](tests/test_homes.py) |
@@ -22,9 +23,38 @@ Deux modes de simulation sont disponibles, en console et dans le navigateur. Les
 | [CortexMemory](https://github.com/tmcuh1982/CortexMemory) | Conserve les préférences et contrôle la portée des données | Obligatoire |
 | [SDK Reachy Mini](https://github.com/pollen-robotics/reachy_mini) | Simule les antennes et communique avec le robot | Démo ou matériel |
 | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Mesure les repères du visage | Capture sur robot uniquement |
-| [CortexMux](https://github.com/tmcuh1982/CortexMux) | Achemine les demandes vers les modèles de conversation et de vision de Jarvis Web | Hors de cette démo publique |
+| [CortexMux](https://github.com/tmcuh1982/CortexMux) | Génère une salutation sur demande explicite | Facultatif, désactivé par défaut |
 
-## Installation
+## Installation rapide
+
+Sur macOS ou Linux, extraire le ZIP dans un nouveau dossier. Prévoir Python 3.9 ou ultérieur pour le lanceur, Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), Node.js avec npm et un navigateur WebGL 2. Depuis le dossier CortexReachy, lancer les deux commandes suivantes dans le Terminal.
+
+```sh
+sh Installer-Demo.command
+sh Jarvis-Demo.command
+```
+
+Ouvrir [Jarvis sur cet ordinateur](http://127.0.0.1:8797/). Pour arrêter, utiliser Ctrl+C. Sur Mac, les deux fichiers peuvent aussi être ouverts par double-clic si les permissions le permettent.
+
+L’assistant réutilise les révisions compatibles des trois projets Cortex ou les télécharge depuis leurs dépôts publics dans `.demo-deps/`. Il ne change pas les branches voisines. Il prépare Python 3.12 dans `.venv-web`, installe Three.js dans le dossier dédié à la démo et exécute les tests Web et CortexMux avec des données fictives. L’installation standard peut contacter GitHub, les registres de paquets et le service de téléchargement de Python. Aucune connexion à un modèle au démarrage.
+
+- `sh Installer-Demo.command --offline` installe depuis les sources et caches présents, sans téléchargement. Une dépendance manquante interrompt l’installation.
+- `sh Installer-Demo.command --check` vérifie les sources et lance les tests sans réinstaller.
+- En cas de copie incompatible dans `.demo-deps/`, conserver les modifications éventuelles et extraire l’archive dans un dossier neuf.
+- La procédure manuelle ci-dessous est utile pour développer le cœur ou sélectionner les versions séparément. Elle ne s’ajoute pas à l’installation rapide.
+
+## CortexMux facultatif
+
+Le mode standard reste autonome. Pour tester une salutation, disposer d’un [serveur CortexMux v2](https://github.com/tmcuh1982/CortexMux/blob/main/docs/server.md) de confiance, sur cette machine, avec une route locale dédiée aux sorties structurées. La passerelle peut elle-même contacter un fournisseur distant selon sa configuration. Vérifier son routage avant activation.
+
+1. Créer le modèle local avec `sh Installer-Demo.command --init-mux ~/.config/cortexreachy/demo.toml`. Cette commande ne lance aucune installation. Elle refuse les chemins dans le projet et les fichiers existants.
+2. Dans ce fichier, renseigner le port de la passerelle, distinct du port Web. Recopier depuis le catalogue authentifié `GET /v1/models` les champs `id` (dans `alias`), `physical_model` et `binding_id` de la même entrée. Choisir une entrée avec `structured` dans les opérations et `capture_private` à false.
+3. Renseigner `token_file` avec le chemin absolu du fichier de jeton existant, hors dépôt, appartenant à l’utilisateur et accessible à lui seul (mode 0600). Ne jamais mettre le jeton dans le TOML, le navigateur, la commande ou un ticket.
+4. Lancer `sh Jarvis-Demo.command --mux-config ~/.config/cortexreachy/demo.toml`. Cliquer sur **Envoyer cette consigne à CortexMux** pour demander une salutation. Relancer sans cette option pour désactiver CortexMux.
+
+Le bouton appelle uniquement le serveur Web local. Celui-ci vérifie le catalogue sur 127.0.0.1 et transmet à la passerelle la consigne fictive affichée et les paramètres techniques requis. Le jeton reste entre les deux serveurs locaux. Aucune saisie libre, donnée de profil, conversation, image ou mesure des robots ne fait partie de la demande. Une identité non vérifiée, une liaison modifiée ou une erreur interrompt la génération sans répétition ni changement de modèle. La simulation reste utilisable.
+
+## Installation manuelle
 
 Installer Git et [uv](https://docs.astral.sh/uv/getting-started/installation/). Dans un dossier vide, cloner les quatre projets côte à côte. Les chemins relatifs de `pyproject.toml` dépendent de ces noms. Commandes pour macOS ou Linux.
 
@@ -47,13 +77,14 @@ Le fichier `uv.lock` ne fixe pas les révisions des trois dépôts voisins. Les 
 
 ## Démo Web
 
-Après l’installation, utiliser Python 3.12 dans un environnement distinct, Node.js avec npm et un navigateur compatible WebGL 2. Depuis CortexReachy, installer les dépendances une fois. La première installation utilise les registres de paquets. Le serveur fonctionne ensuite hors ligne.
+Pour une installation manuelle, utiliser Python 3.12 dans un environnement distinct, Node.js avec npm et un navigateur compatible WebGL 2. Depuis CortexReachy, installer les dépendances une fois. La première installation utilise les registres de paquets. Le serveur fonctionne ensuite hors ligne.
 
 ```sh
 uv venv --python 3.12 .venv-web
 uv pip install --python .venv-web/bin/python . ../CortexIdentity ../CortexPolicy ../CortexMemory -r examples/requirements-web.txt -c examples/constraints-web.txt
 npm ci --prefix examples/public_web --ignore-scripts --no-audit --no-fund
 .venv-web/bin/python examples/check_public_demo.py
+.venv-web/bin/python examples/check_mux.py
 ./Jarvis-Demo.command
 ```
 
@@ -61,7 +92,7 @@ Ouvrir [la démo locale](http://127.0.0.1:8797/). Choisir **Belgique**, puis **R
 
 - Pour démarrer côté Pologne sur un autre port, lancer `./Jarvis-Demo.command --site PL --port 8897` puis ouvrir `http://127.0.0.1:8897/`. Le site initial vaut BE par défaut. Les ports de 1024 à 65535 sont acceptés.
 - Chaque onglet crée une simulation isolée. **Nouvelle session** recharge la page. Fermer l’onglet termine la simulation et libère la base temporaire. Arrêter le serveur avec Ctrl+C.
-- Le serveur écoute uniquement sur 127.0.0.1. Ne pas l’exposer à Internet ni l’utiliser comme service d’authentification. Il n’ouvre aucun profil personnel et n’utilise ni capteurs, ni voix, ni CortexMux. Les boutons simulent des réactions, sans transmission de conversations.
+- Le serveur écoute uniquement sur 127.0.0.1. Ne pas l’exposer à Internet ni l’utiliser comme service d’authentification. Il n’ouvre aucun profil personnel et n’utilise ni capteurs, ni voix. CortexMux exige une activation distincte. Les boutons simulent des réactions, sans transmission de conversations.
 - Après une modification des dépôts voisins, vérifier leurs révisions et réinstaller les paquets Python dans cet environnement. Les versions du SDK et du moteur physique sont fixées dans `examples/requirements-web.txt`. Le fichier de contraintes fixe les versions testées sur macOS Apple Silicon. Sur une autre plateforme, si une version manque, retirer uniquement `-c examples/constraints-web.txt` puis relancer les tests. La compatibilité avec cette autre plateforme reste à vérifier.
 
 ## Simulation

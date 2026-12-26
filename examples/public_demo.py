@@ -3,7 +3,7 @@
 import asyncio
 import json
 from argparse import ArgumentParser
-from importlib.resources import files
+from importlib.metadata import distribution
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
@@ -16,6 +16,7 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from jarvis_3d import CUES, actors
 from jarvis_sim import synthetic
+from public_mux import PROMPT, greeting, load_config
 
 web = Path(__file__).parent / "public_web"
 three = web / "node_modules/three/build"
@@ -28,7 +29,11 @@ assets = {
 }
 
 model = mj.MjModel.from_xml_path(
-    str(files("reachy_mini") / "descriptions/reachy_mini/mjcf/scene.xml")
+    str(
+        distribution("reachy-mini").locate_file(
+            "reachy_mini/descriptions/reachy_mini/mjcf/scene.xml"
+        )
+    )
 )
 ids = np.where(model.geom_group == 2)[0]
 meshes = {}
@@ -54,10 +59,36 @@ for i in ids:
 geometry = json.dumps([meshes, parts], separators=(",", ":")).encode()
 
 
-def application(port, site):
+def application(port, site, mux=None):
     host = f"127.0.0.1:{port}"
     origin = f"http://{host}"
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    if mux is not None:
+        busy = asyncio.Lock()
+
+        @app.post("/greeting")
+        async def generate(request: Request):
+            if (
+                request.headers.get("host") != host
+                or request.headers.get("origin") != origin
+                or request.headers.get("x-demo-action") != "greeting"
+                or request.url.query
+                or request.headers.get("content-length") != "0"
+                or "transfer-encoding" in request.headers
+            ):
+                return Response(status_code=403)
+            if busy.locked():
+                return Response(status_code=429)
+            async with busy:
+                try:
+                    answer = await asyncio.wait_for(greeting(mux), 20)
+                except Exception:  # noqa: BLE001 - never disclose upstream errors
+                    # No upstream details, prompts or tokens in errors or logs.
+                    return Response(status_code=503)
+            return Response(
+                answer, media_type="text/plain", headers={"Cache-Control": "no-store"}
+            )
 
     @app.get("/{path:path}")
     async def get(request: Request, path: str):
@@ -69,7 +100,7 @@ def application(port, site):
         if path == "geometry":
             return Response(geometry, media_type="application/json")
         if path == "settings":
-            return {"site": site}
+            return {"site": site, **({"prompt": PROMPT} if mux else {})}
         asset = assets.get("/" + path)
         if asset is None:
             return Response(status_code=404)
@@ -164,7 +195,16 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--site", choices=("BE", "PL"), default="BE")
     parser.add_argument("--port", type=int, default=8797)
+    parser.add_argument(
+        "--mux-config", type=Path, help="Fichier TOML local hors dépôt, facultatif"
+    )
     args = parser.parse_args()
+    try:
+        mux = load_config(args.mux_config, args.port) if args.mux_config else None
+    except (OSError, ValueError, RuntimeError):
+        parser.error(
+            "Configuration CortexMux ou fichier de jeton invalide. Vérifier les droits et le port."
+        )
     if not 1024 <= args.port <= 65535:
         parser.error("Port attendu entre 1024 et 65535")
     if not all(path.is_file() for path in assets.values()):
@@ -173,7 +213,7 @@ if __name__ == "__main__":
         )
     print(f"Ouvrir http://127.0.0.1:{args.port}/", flush=True)
     uvicorn.run(
-        application(args.port, args.site),
+        application(args.port, args.site, mux),
         host="127.0.0.1",
         port=args.port,
         proxy_headers=False,

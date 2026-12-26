@@ -10,26 +10,32 @@ PINS = {
 }
 
 
+def compatible(path, revision):
+    if not (path / ".git").exists():
+        return False
+    cmd = ["git", "-C", str(path)]
+    try:
+        head = check_output([*cmd, "rev-parse", "HEAD"], text=True).strip()
+        dirty = check_output(
+            [
+                *cmd,
+                "status",
+                "--porcelain",
+                "--untracked-files=all",
+                "--",
+                "src",
+                "pyproject.toml",
+            ]
+        )
+        return head == revision and not dirty
+    except (OSError, CalledProcessError):
+        return False
+
+
 def check(root):
     valid = True
     for name, revision in PINS.items():
-        cmd = ["git", "-C", str(root / name)]
-        try:
-            head = check_output([*cmd, "rev-parse", "HEAD"], text=True).strip()
-            dirty = check_output(
-                [
-                    *cmd,
-                    "status",
-                    "--porcelain",
-                    "--untracked-files=all",
-                    "--",
-                    "src",
-                    "pyproject.toml",
-                ]
-            )
-            ok = head == revision and not dirty
-        except (OSError, CalledProcessError):
-            ok = False
+        ok = compatible(root / name, revision)
         valid &= ok
         print(
             name, "OK" if ok else f"vérifier les sources et la révision {revision[:12]}"

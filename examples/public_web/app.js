@@ -90,6 +90,27 @@ async function render(){
 async function start() {
  const settings = await (await fetch('/settings')).json()
  select(settings.site === 'PL' ? 1 : 0)
+ if (settings.prompt) {
+   document.querySelector('#mux').hidden = false
+   document.querySelector('#prompt').textContent = settings.prompt
+   const button = document.querySelector('#generate')
+   const answer = document.querySelector('#answer')
+   button.onclick = async () => {
+     button.disabled = true
+     answer.textContent = 'Génération…'
+     try {
+       const response = await fetch('/greeting', {
+         method:'POST', headers:{'X-Demo-Action':'greeting'}, credentials:'omit'
+       })
+       if (!response.ok) throw new Error()
+       answer.textContent = await response.text()
+     } catch {
+       answer.textContent = 'Réponse indisponible ou non vérifiée. La simulation reste disponible.'
+     } finally {
+       button.disabled = false
+     }
+   }
+ }
  await render()
 }
 start().catch(() => state.textContent = 'Vérifier WebGL et le serveur')

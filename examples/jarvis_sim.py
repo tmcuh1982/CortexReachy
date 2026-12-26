@@ -11,7 +11,6 @@ from time import monotonic, sleep
 import numpy as np
 from cortexmemory import Store
 from demo_pair import demo_pair
-from reachy_mini.daemon.backend.mockup_sim import MockupSimBackend
 
 from cortexreachy.perception import Mouth, Observation
 
@@ -20,6 +19,8 @@ ANGLES = {"laugh": 0.65, "smile": 0.3, "downturned": -0.25, "uncertain": 0.0}
 
 @contextmanager
 def simulation():
+    from reachy_mini.daemon.backend.mockup_sim import MockupSimBackend
+
     backend = MockupSimBackend(use_audio=False)
     worker = Thread(target=backend.run, daemon=True)
     worker.start()
