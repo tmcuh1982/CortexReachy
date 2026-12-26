@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis · CortexReachy</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<header><strong>◉  Jarvis</strong><span>CortexReachy / Simulation 3D</span><output id="state">Chargement…</output></header>
+<main>
+<section>
+<nav aria-label="Robot actif"><button>Belgique</button><button>Pologne</button></nav>
+<canvas aria-label="Deux Reachy Mini virtuels"></canvas>
+<p class="hint">Glisser pour tourner · Molette pour zoomer</p>
+</section>
+<aside>
+<h1>Essayer Jarvis</h1>
+<p>Choisis un robot et simule une réaction pour voir sa réponse.</p>
+<fieldset disabled><legend>Conversation</legend>
+<button data-c="hello">Bonjour</button><button data-c="intro">Présentation</button><button data-c="agenda">Agenda privé</button>
+</fieldset>
+<fieldset disabled><legend>Réactions simulées</legend>
+<button data-c="laugh">Rire</button><button data-c="smile">Sourire</button><button data-c="downturned">Retenue</button><button data-c="uncertain">Neutre</button>
+</fieldset>
+</aside>
+<article aria-live="polite"><b id="speaker">Jarvis</b><div id="reply">Sélectionne « Bonjour » pour commencer.</div></article>
+</main>
+<footer>Session fictive · Aucun capteur actif · Mémoire temporaire par onglet <a href="/">Nouvelle session</a></footer>
+</html>

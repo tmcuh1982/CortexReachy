@@ -19,7 +19,13 @@ def test_two_homes(tmp_path):
         sites = {"PL", "BE"}
         configure_resident(
             Grant(
-                person="demo", homes=sites, write=sites, common=True, common_write=True
+                person="demo",
+                homes=sites,
+                read=sites,
+                common_read=True,
+                write=sites,
+                common=True,
+                common_write=True,
             ),
             rules,
             service,
@@ -133,6 +139,7 @@ def learning_pair(db):
             Grant(
                 person=person,
                 homes=sites,
+                common_read=True,
                 common=True,
                 common_write=True,
                 common_correct=True,
@@ -458,7 +465,13 @@ def test_scoped_recall_and_reconfiguration(tmp_path):
     with Store(tmp_path / "scoped.db") as db:
         service, auth, policy = Service(db), Authority(), Policy()
         grant = Grant(
-            person="alice", homes={"PL"}, write={"PL"}, common=True, common_write=True
+            person="alice",
+            homes={"PL"},
+            read={"PL"},
+            common_read=True,
+            write={"PL"},
+            common=True,
+            common_write=True,
         )
         configure_resident(grant, policy, service, recording=True)
         d = Device(name="pl", site="PL", room="lab")
@@ -473,7 +486,9 @@ def test_scoped_recall_and_reconfiguration(tmp_path):
             )
         assert robot.recall("", "home") == ["local (PL, test)"]
         assert len(robot.recall("", "shared")) == 100
-        configure_resident(Grant(person="alice", homes={"PL"}), policy, service)
+        configure_resident(
+            Grant(person="alice", homes={"PL"}, read={"PL"}), policy, service
+        )
         robot.simulate_phone("alice")
         assert robot.recall("", "home") == ["local (PL, test)"]
         with pytest.raises(PermissionError):
@@ -504,7 +519,15 @@ def test_deposit_only(tmp_path, scope):
         with pytest.raises(PermissionError):
             robot.recall("", scope)
         configure_resident(
-            Grant(person="reader", homes={"BE"}, common=True), policy, service
+            Grant(
+                person="reader",
+                homes={"BE"},
+                read={"BE"},
+                common=True,
+                common_read=True,
+            ),
+            policy,
+            service,
         )
         robot.simulate_phone("reader")
         assert robot.recall("", scope) == ["test (BE, simulation)"]
@@ -523,6 +546,8 @@ def test_share_check_never_publishes(tmp_path):
             grant = Grant(
                 person=person,
                 homes={"PL"},
+                read={"PL"},
+                common_read=True,
                 write={"PL"},
                 common=True,
                 common_write=True,

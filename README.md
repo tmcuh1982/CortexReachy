@@ -4,17 +4,14 @@ CortexReachy est une bibliothèque Python expérimentale pour [Reachy Mini de Po
 
 | Objectif | Point de départ |
 | --- | --- |
+| Ouvrir les deux robots dans le navigateur | [Démo Web](#démo-web) |
 | Tester sans robot, compte ni caméra | [Simulation](#simulation) |
 | Raccorder un robot sur le réseau local | [Déploiement](#déploiement) |
 | Examiner les contrôles d’accès | [Tests sur deux sites](tests/test_homes.py) |
 
-Cette édition fournit le cœur Python et une démo en console. Elle ne contient ni serveur Web ou mobile préconfiguré, ni service de synthèse vocale, ni application à installer depuis le catalogue Reachy Mini. CortexMux est facultatif et aucune connexion à un modèle n’est requise.
+Deux modes de simulation sont disponibles, en console et dans le navigateur. Les deux utilisent un résident fictif et une mémoire temporaire. Aucun compte, modèle de langage ou robot physique requis.
 
-## Aperçu de Jarvis Web
-
-![Jarvis Web en simulation 3D avec deux Reachy Mini, le site Belgique sélectionné et les capteurs désactivés](docs/jarvis-web.png)
-
-Capture de l’interface de développement en fonctionnement. Le bouton **Rire** déclenche une réaction synthétique sur le site sélectionné. Les commandes de caméra, de micro et de voix restent désactivées pendant cette démonstration. La version publique reproduit ce scénario en console avec `--be laugh`. Le serveur Web et sa configuration restent hors de cette distribution.
+![Démo publique de Jarvis montrant les deux robots et la réponse à un rire simulé](docs/jarvis-web.png)
 
 ## Projets nécessaires
 
@@ -25,7 +22,7 @@ Capture de l’interface de développement en fonctionnement. Le bouton **Rire**
 | [CortexMemory](https://github.com/tmcuh1982/CortexMemory) | Conserve les préférences et contrôle la portée des données | Obligatoire |
 | [SDK Reachy Mini](https://github.com/pollen-robotics/reachy_mini) | Simule les antennes et communique avec le robot | Démo ou matériel |
 | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Mesure les repères du visage | Capture sur robot uniquement |
-| [CortexMux](https://github.com/tmcuh1982/CortexMux) | Achemine les demandes vers les modèles de conversation et de vision de Jarvis Web | Facultatif, inutile pour les tests et la démo console |
+| [CortexMux](https://github.com/tmcuh1982/CortexMux) | Achemine les demandes vers les modèles de conversation et de vision de Jarvis Web | Hors de cette démo publique |
 
 ## Installation
 
@@ -41,11 +38,31 @@ git -C CortexIdentity switch --detach 77d4025a6672
 git -C CortexPolicy switch --detach 89d3ced4ce6f
 git -C CortexMemory switch --detach 5b7578a39327
 cd CortexReachy
+python3 examples/check_cortex.py
 uv sync --locked --python 3.14
 uv run --offline pytest -q
 ```
 
 Le fichier `uv.lock` ne fixe pas les révisions des trois dépôts voisins. Les commandes ci-dessus sélectionnent un ensemble compatible. Si la démo renvoie `PermissionError`, vérifiez les versions et relancez les tests avant tout changement de droits.
+
+## Démo Web
+
+Après l’installation, utiliser Python 3.12 dans un environnement distinct, Node.js avec npm et un navigateur compatible WebGL 2. Depuis CortexReachy, installer les dépendances une fois. La première installation utilise les registres de paquets. Le serveur fonctionne ensuite hors ligne.
+
+```sh
+uv venv --python 3.12 .venv-web
+uv pip install --python .venv-web/bin/python . ../CortexIdentity ../CortexPolicy ../CortexMemory -r examples/requirements-web.txt -c examples/constraints-web.txt
+npm ci --prefix examples/public_web --ignore-scripts --no-audit --no-fund
+.venv-web/bin/python examples/check_public_demo.py
+./Jarvis-Demo.command
+```
+
+Ouvrir [la démo locale](http://127.0.0.1:8797/). Choisir **Belgique**, puis **Rire** pour déclencher un geste des antennes et une réplique. Choisir **Pologne** puis **Agenda privé** pour vérifier le refus. Faire glisser la scène pour tourner et utiliser la molette pour zoomer.
+
+- Pour démarrer côté Pologne sur un autre port, lancer `./Jarvis-Demo.command --site PL --port 8897` puis ouvrir `http://127.0.0.1:8897/`. Le site initial vaut BE par défaut. Les ports de 1024 à 65535 sont acceptés.
+- Chaque onglet crée une simulation isolée. **Nouvelle session** recharge la page. Fermer l’onglet termine la simulation et libère la base temporaire. Arrêter le serveur avec Ctrl+C.
+- Le serveur écoute uniquement sur 127.0.0.1. Ne pas l’exposer à Internet ni l’utiliser comme service d’authentification. Il n’ouvre aucun profil personnel et n’utilise ni capteurs, ni voix, ni CortexMux. Les boutons simulent des réactions, sans transmission de conversations.
+- Après une modification des dépôts voisins, vérifier leurs révisions et réinstaller les paquets Python dans cet environnement. Les versions du SDK et du moteur physique sont fixées dans `examples/requirements-web.txt`. Le fichier de contraintes fixe les versions testées sur macOS Apple Silicon. Sur une autre plateforme, si une version manque, retirer uniquement `-c examples/constraints-web.txt` puis relancer les tests. La compatibilité avec cette autre plateforme reste à vérifier.
 
 ## Simulation
 

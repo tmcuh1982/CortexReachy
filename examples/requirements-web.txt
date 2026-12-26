@@ -1,0 +1,7 @@
+reachy-mini[mujoco]==1.16.0
+mujoco==3.3.0
+fastapi==0.168.3
+uvicorn==0.58.0
+websockets==15.0.1
+starlette==1.10.0
+httpx2==2.18.1

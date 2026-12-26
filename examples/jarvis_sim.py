@@ -9,13 +9,10 @@ from threading import Thread
 from time import monotonic, sleep
 
 import numpy as np
-from cortexidentity import Authority
 from cortexmemory import Store
-from cortexmemory.service import Device, Service
-from cortexpolicy import Grant, Policy
+from demo_pair import demo_pair
 from reachy_mini.daemon.backend.mockup_sim import MockupSimBackend
 
-from cortexreachy import Robot, configure_resident
 from cortexreachy.perception import Mouth, Observation
 
 ANGLES = {"laugh": 0.65, "smile": 0.3, "downturned": -0.25, "uncertain": 0.0}
@@ -76,19 +73,10 @@ def main():
         simulation() as be,
         simulation() as pl,
     ):
-        memory, auth, policy = Service(db), Authority(), Policy()
-        configure_resident(
-            Grant(person="demo", homes={"BE", "PL"}, common=True, common_write=True),
-            policy,
-            memory,
-            recording=True,
-        )
-        for site, backend, expected in (("BE", be, args.be), ("PL", pl, args.pl)):
-            device = Device(name=site, site=site, room="test")
-            robot = Robot(device, memory.provision(device), auth, policy, memory)
-            robot.simulate_phone("demo")
-            if site == "BE":
-                robot.set_humour("mixed", confirmed_shared=True)
+        for robot, backend, expected in zip(
+            demo_pair(db), (be, pl), (args.be, args.pl), strict=True
+        ):
+            site = robot.device.site
             print(robot.greet())
             cue = robot.present_and_observe(
                 print, lambda expected=expected: synthetic(expected), consent=True
