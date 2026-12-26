@@ -1,0 +1,6 @@
+# Exemple fictif à copier hors du dépôt. Ne jamais coller le jeton ici.
+port = 18787
+alias = "robot-demo"
+physical_model = "modele-fictif"
+binding_id = "0000000000000000000000000000000000000000000000000000000000000000"
+token_file = "~/.config/cortexreachy/demo.token"
